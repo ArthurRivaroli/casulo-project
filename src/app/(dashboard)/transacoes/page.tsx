@@ -30,13 +30,21 @@ export default async function TransacoesPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
-          Transações
-        </h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          Lançamentos de receitas e despesas da casa.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
+            Transações
+          </h1>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            Lançamentos de receitas e despesas da casa.
+          </p>
+        </div>
+        <Link
+          href="/transacoes/importar"
+          className="text-sm font-medium text-indigo-600 hover:text-indigo-500"
+        >
+          Importar extrato
+        </Link>
       </div>
 
       {canCreate ? (
