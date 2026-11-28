@@ -15,6 +15,7 @@ type AccountOption = { id: string; name: string };
 type CategoryOption = { id: string; name: string; type: "INCOME" | "EXPENSE" };
 
 type EditableRow = ImportRow & { included: boolean };
+type Filter = "all" | "new" | "review";
 
 const inputClass =
   "w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800";
@@ -33,6 +34,8 @@ export function ImportClient({
   const [rows, setRows] = useState<EditableRow[] | null>(null);
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [result, setResult] = useState<Extract<ImportResult, { error: null }> | null>(null);
   const [isParsing, startParse] = useTransition();
   const [isImporting, startImport] = useTransition();
@@ -60,11 +63,45 @@ export function ImportClient({
     });
   }, [rows]);
 
+  const counts = useMemo(() => {
+    const list = rows ?? [];
+    return {
+      all: list.length,
+      new: list.filter((r) => r.newCategoryName !== null).length,
+      review: list.filter((r) => !r.matched).length,
+    };
+  }, [rows]);
+
+  const visibleRows = useMemo(
+    () =>
+      (rows ?? []).filter((r) => {
+        if (filter === "new" && r.newCategoryName === null) return false;
+        if (filter === "review" && r.matched) return false;
+        if (categoryFilter && rowValue(r) !== categoryFilter) return false;
+        return true;
+      }),
+    [rows, filter, categoryFilter],
+  );
+
+  // Every category currently assigned to some row, for the "by category" filter.
+  const usedCategories = useMemo(() => {
+    const byValue = new Map<string, string>();
+    for (const r of rows ?? []) {
+      const name = r.categoryId
+        ? categories.find((c) => c.id === r.categoryId)?.name
+        : `${r.newCategoryName} (nova)`;
+      if (name) byValue.set(rowValue(r), `${name} · ${r.type === "INCOME" ? "receita" : "despesa"}`);
+    }
+    return [...byValue.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [rows, categories]);
+
   function handleParse(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     setError(null);
     setResult(null);
+    setFilter("all");
+    setCategoryFilter("");
     startParse(async () => {
       const response = await parseStatement(formData);
       if (response.error !== null) {
@@ -84,11 +121,11 @@ export function ImportClient({
     if (value === "__new__") {
       const name = prompt("Nome da nova categoria:")?.trim();
       if (!name) return;
-      updateRow(row.key, { categoryId: null, newCategoryName: name });
+      updateRow(row.key, { categoryId: null, newCategoryName: name, matched: true });
     } else if (value.startsWith("id:")) {
-      updateRow(row.key, { categoryId: value.slice(3), newCategoryName: null });
+      updateRow(row.key, { categoryId: value.slice(3), newCategoryName: null, matched: true });
     } else {
-      updateRow(row.key, { categoryId: null, newCategoryName: value.slice(4) });
+      updateRow(row.key, { categoryId: null, newCategoryName: value.slice(4), matched: true });
     }
   }
 
@@ -206,8 +243,50 @@ export function ImportClient({
             </button>
           </div>
 
+          <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["all", "Todos", counts.all],
+                  ["new", "Categoria nova", counts.new],
+                  ["review", "Sem classificação (revisar)", counts.review],
+                ] as const
+              ).map(([value, label, count]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setFilter(value)}
+                  className={`rounded-full border px-3 py-1 text-sm ${
+                    filter === value
+                      ? "border-indigo-600 bg-indigo-600 text-white"
+                      : "border-zinc-300 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                  }`}
+                >
+                  {label} ({count})
+                </button>
+              ))}
+            </div>
+            <select
+              aria-label="Filtrar por categoria"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className={inputClass}
+            >
+              <option value="">Todas as categorias</option>
+              {usedCategories.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Mostrando {visibleRows.length} de {rows.length}. Escolher uma categoria numa linha
+              tira ela da lista de revisão.
+            </p>
+          </div>
+
           <div className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white shadow-sm dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
-            {rows.map((row) => {
+            {visibleRows.map((row) => {
               const existing = categories.filter((c) => c.type === row.type);
               const suggestions = newNames.filter((n) => n.type === row.type);
               return (

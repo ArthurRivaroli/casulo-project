@@ -49,9 +49,12 @@ function normalize(text: string): string {
 
 type CategoryRef = { id: string; name: string; type: EntryType };
 
-export type CategorySuggestion =
+// `matched` is false when no keyword rule recognised the description, so the
+// category is just a generic fallback the user should look at.
+export type CategorySuggestion = { matched: boolean } & (
   | { categoryId: string; newCategoryName: null }
-  | { categoryId: null; newCategoryName: string };
+  | { categoryId: null; newCategoryName: string }
+);
 
 export function suggestCategory(
   description: string,
@@ -64,15 +67,15 @@ export function suggestCategory(
   const candidates = existing.filter((c) => c.type === type);
 
   const exact = candidates.find((c) => normalize(c.name) === normalize(label));
-  if (exact) return { categoryId: exact.id, newCategoryName: null };
+  if (exact) return { matched: !!rule, categoryId: exact.id, newCategoryName: null };
 
   if (rule) {
     const aliased = candidates.find((c) => {
       const name = normalize(c.name);
       return rule.aliases.some((a) => name.includes(a));
     });
-    if (aliased) return { categoryId: aliased.id, newCategoryName: null };
+    if (aliased) return { matched: true, categoryId: aliased.id, newCategoryName: null };
   }
 
-  return { categoryId: null, newCategoryName: label };
+  return { matched: !!rule, categoryId: null, newCategoryName: label };
 }

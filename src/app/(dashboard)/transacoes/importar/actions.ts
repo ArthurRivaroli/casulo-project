@@ -31,6 +31,7 @@ export type ImportRow = {
   type: "INCOME" | "EXPENSE";
   categoryId: string | null;
   newCategoryName: string | null;
+  matched: boolean;
 };
 
 export type ParseStatementResult =
