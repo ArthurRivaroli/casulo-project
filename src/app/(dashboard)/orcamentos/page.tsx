@@ -3,27 +3,9 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatCurrency } from "@/lib/formatCurrency";
-import { shiftMonth } from "@/lib/monthNav";
+import { monthLabel, monthParam, parseMonthYear, shiftMonth } from "@/lib/monthNav";
 import { AlertTriangleIcon, CheckCircleIcon } from "@/components/icons";
 import { setBudget, copyPreviousMonthBudgets } from "./actions";
-
-function parseMonthYear(searchParams: { month?: string; year?: string }) {
-  const now = new Date();
-  const month = Number(searchParams.month);
-  const year = Number(searchParams.year);
-
-  return {
-    month: Number.isInteger(month) && month >= 1 && month <= 12 ? month : now.getMonth() + 1,
-    year: Number.isInteger(year) && year >= 2000 && year <= 2100 ? year : now.getFullYear(),
-  };
-}
-
-function monthLabel(month: number, year: number) {
-  return new Date(year, month - 1, 1).toLocaleDateString("pt-PT", {
-    month: "long",
-    year: "numeric",
-  });
-}
 
 function progressColor(percentage: number) {
   if (percentage >= 100) return "bg-red-500";
@@ -221,9 +203,12 @@ export default async function OrcamentosPage({
                       style={{ backgroundColor: category.color ?? "#6366f1" }}
                     />
                     <div className="min-w-0">
-                      <p className="font-medium text-zinc-900 dark:text-zinc-50">
+                      <Link
+                        href={`/transacoes?categoria=${category.id}&mes=${monthParam(month, year)}`}
+                        className="font-medium text-zinc-900 hover:text-indigo-600 dark:text-zinc-50 dark:hover:text-indigo-300"
+                      >
                         {category.name}
-                      </p>
+                      </Link>
                       <p className="text-sm text-zinc-500 dark:text-zinc-400">
                         {formatCurrency(spent)}
                         {budgetAmount ? ` de ${formatCurrency(budgetAmount)}` : " gastos"}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import {
   Bar,
   BarChart,
@@ -15,9 +16,18 @@ import { ChartTooltip } from "./ChartTooltip";
 const POSITIVE_COLOR = "#059669";
 const NEGATIVE_COLOR = "#dc2626";
 
-type Item = { label: string; net: number };
+type Item = { label: string; net: number; month: number; year: number };
 
-export function MonthlyBalanceChart({ data }: { data: Item[] }) {
+export function MonthlyBalanceChart({
+  data,
+  selectedMonth,
+  selectedYear,
+}: {
+  data: Item[];
+  selectedMonth: number;
+  selectedYear: number;
+}) {
+  const router = useRouter();
   return (
     <div className="text-zinc-500 dark:text-zinc-400">
       <ResponsiveContainer width="100%" height={200}>
@@ -34,11 +44,23 @@ export function MonthlyBalanceChart({ data }: { data: Item[] }) {
             content={ChartTooltip}
             cursor={{ fill: "currentColor", opacity: 0.05 }}
           />
-          <Bar dataKey="net" radius={[4, 4, 4, 4]} maxBarSize={24}>
+          <Bar
+            dataKey="net"
+            radius={[4, 4, 4, 4]}
+            maxBarSize={24}
+            cursor="pointer"
+            onClick={(entry) => {
+              const item = entry as unknown as Item;
+              router.push(`/?month=${item.month}&year=${item.year}`);
+            }}
+          >
             {data.map((entry) => (
               <Cell
-                key={entry.label}
+                key={`${entry.year}-${entry.month}`}
                 fill={entry.net >= 0 ? POSITIVE_COLOR : NEGATIVE_COLOR}
+                fillOpacity={
+                  entry.month === selectedMonth && entry.year === selectedYear ? 1 : 0.45
+                }
               />
             ))}
           </Bar>
