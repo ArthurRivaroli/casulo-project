@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { assignCategoryColors } from "@/lib/categoryColors";
 import { formatCurrency } from "@/lib/formatCurrency";
 import { monthLabel, monthParam, parseMonthYear, shiftMonth } from "@/lib/monthNav";
 import { AlertTriangleIcon, CheckCircleIcon } from "@/components/icons";
@@ -26,10 +27,14 @@ export default async function OrcamentosPage({
   const monthStart = new Date(year, month - 1, 1);
   const monthEnd = new Date(year, month, 1);
 
-  const [categories, budgets, spentSums, incomeSum, previousBudgets] = await Promise.all([
+  const [categories, allCategories, budgets, spentSums, incomeSum, previousBudgets] = await Promise.all([
     prisma.category.findMany({
       where: { householdId, type: "EXPENSE" },
       orderBy: { name: "asc" },
+    }),
+    prisma.category.findMany({
+      where: { householdId },
+      select: { id: true, name: true, color: true },
     }),
     prisma.budget.findMany({ where: { householdId, month, year } }),
     prisma.transaction.groupBy({
@@ -55,6 +60,7 @@ export default async function OrcamentosPage({
     }),
   ]);
 
+  const categoryColors = assignCategoryColors(allCategories);
   const budgetByCategory = new Map(budgets.map((b) => [b.categoryId, b.amount]));
   const spentByCategory = new Map(
     spentSums.map((s) => [s.categoryId, s._sum.amount ?? 0]),
@@ -200,7 +206,7 @@ export default async function OrcamentosPage({
                   <div className="flex min-w-0 items-start gap-3">
                     <span
                       className="mt-1.5 h-3 w-3 shrink-0 rounded-full"
-                      style={{ backgroundColor: category.color ?? "#6366f1" }}
+                      style={{ backgroundColor: categoryColors.get(category.id) ?? "#6366f1" }}
                     />
                     <div className="min-w-0">
                       <Link

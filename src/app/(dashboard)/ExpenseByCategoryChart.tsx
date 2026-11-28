@@ -20,6 +20,7 @@ export function ExpenseByCategoryChart({
   year: number;
 }) {
   const router = useRouter();
+  const selected = data.find((d) => d.id === selectedId) ?? null;
 
   // Clicking the selected category clears the selection.
   function hrefFor(categoryId: string | null) {
@@ -40,7 +41,7 @@ export function ExpenseByCategoryChart({
   }
 
   return (
-    <div className="text-zinc-500 dark:text-zinc-400">
+    <div className="text-zinc-500 dark:text-zinc-400 [&_*]:outline-none">
       <ResponsiveContainer width="100%" height={Math.max(120, data.length * 40)}>
         <BarChart
           data={data}
@@ -51,7 +52,7 @@ export function ExpenseByCategoryChart({
           <YAxis
             type="category"
             dataKey="name"
-            width={96}
+            width={120}
             tickLine={false}
             axisLine={false}
             tick={{ fontSize: 12, fill: "currentColor" }}
@@ -77,35 +78,42 @@ export function ExpenseByCategoryChart({
               <Cell
                 key={entry.id}
                 fill={entry.color}
-                fillOpacity={selectedId && selectedId !== entry.id ? 0.3 : 1}
+                fillOpacity={selectedId && selectedId !== entry.id ? 0.55 : 1}
+                stroke={selectedId === entry.id ? "currentColor" : "none"}
+                strokeWidth={selectedId === entry.id ? 2 : 0}
               />
             ))}
           </Bar>
         </BarChart>
       </ResponsiveContainer>
 
-      <ul className="mt-2 flex flex-wrap gap-2">
-        {data.map((entry) => (
-          <li key={entry.id}>
-            <Link
-              href={hrefFor(entry.id === selectedId ? null : entry.id)}
-              scroll={false}
-              aria-pressed={entry.id === selectedId}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
-                entry.id === selectedId
-                  ? "border-indigo-600 bg-indigo-600 text-white"
-                  : "border-zinc-300 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              }`}
-            >
-              <span
-                className="h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: entry.color }}
-              />
-              {entry.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <details className="mt-2 text-sm">
+        <summary className="cursor-pointer select-none text-xs font-medium text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200">
+          {selected ? `Categoria: ${selected.name}` : "Filtrar por categoria"}
+        </summary>
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {data.map((entry) => (
+            <li key={entry.id}>
+              <Link
+                href={hrefFor(entry.id === selectedId ? null : entry.id)}
+                scroll={false}
+                aria-pressed={entry.id === selectedId}
+                className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs ${
+                  entry.id === selectedId
+                    ? "bg-indigo-600 text-white"
+                    : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                }`}
+              >
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: entry.color }}
+                />
+                {entry.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </details>
     </div>
   );
 }

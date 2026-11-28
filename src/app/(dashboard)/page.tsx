@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { assignCategoryColors } from "@/lib/categoryColors";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/accountTypes";
 import Link from "next/link";
 import { formatCurrency } from "@/lib/formatCurrency";
@@ -26,7 +27,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const selectedCategoryParam =
     typeof query.categoria === "string" ? query.categoria : null;
 
-  const [accounts, transactions] = await Promise.all([
+  const [accounts, transactions, categories] = await Promise.all([
     prisma.account.findMany({
       where: { householdId },
       orderBy: { name: "asc" },
@@ -36,7 +37,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       include: { category: true, account: true },
     }),
+    prisma.category.findMany({
+      where: { householdId },
+      select: { id: true, name: true, color: true },
+    }),
   ]);
+  const categoryColors = assignCategoryColors(categories);
 
   const monthTransactions = transactions.filter(
     (t) => t.date.getFullYear() === year && t.date.getMonth() === month - 1,
@@ -57,7 +63,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
       expenseByCategory.set(t.categoryId, {
         id: t.categoryId,
         name: t.category.name,
-        color: t.category.color ?? DEFAULT_CATEGORY_COLOR,
+        color: categoryColors.get(t.categoryId) ?? DEFAULT_CATEGORY_COLOR,
         value: t.amount,
       });
     }
@@ -121,7 +127,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="mb-3 text-lg font-bold text-zinc-900 dark:text-zinc-50">
             Gastos por categoria

@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { suggestCategory } from "@/lib/categorizeStatement";
+import { CATEGORY_PALETTE } from "@/lib/categoryColors";
 import { toDateInputValue } from "@/lib/dateInput";
 import {
   MAX_STATEMENT_BYTES,
@@ -105,7 +106,7 @@ export async function importTransactions(
 
   const existingCategories = await prisma.category.findMany({
     where: { householdId },
-    select: { id: true, name: true, type: true },
+    select: { id: true, name: true, type: true, color: true },
   });
   const categoryById = new Map(existingCategories.map((c) => [c.id, c]));
   const categoryByNameAndType = new Map(
@@ -163,13 +164,21 @@ export async function importTransactions(
     // Resolve (or create) each distinct new category once.
     const createdIds = new Map<string, string>();
     let newCategories = 0;
+    // Each new category gets the first palette colour nobody uses yet.
+    const usedColors = new Set(existingCategories.map((c) => c.color).filter(Boolean));
+    const nextColor = () => {
+      const free = CATEGORY_PALETTE.find((c) => !usedColors.has(c));
+      const color = free ?? CATEGORY_PALETTE[usedColors.size % CATEGORY_PALETTE.length];
+      usedColors.add(color);
+      return color;
+    };
     for (const row of clean) {
       if (!row.newCategoryName) continue;
       const key = `${row.type}|${row.newCategoryName.toLowerCase()}`;
       let id = createdIds.get(key) ?? categoryByNameAndType.get(key);
       if (!id) {
         const created = await tx.category.create({
-          data: { name: row.newCategoryName, type: row.type, householdId },
+          data: { name: row.newCategoryName, type: row.type, householdId, color: nextColor() },
         });
         id = created.id;
         newCategories++;

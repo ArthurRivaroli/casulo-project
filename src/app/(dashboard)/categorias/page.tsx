@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { assignCategoryColors } from "@/lib/categoryColors";
 import { createCategory } from "./actions";
 import { CategoryRow } from "./CategoryRow";
 
@@ -12,6 +13,8 @@ export default async function CategoriasPage() {
     where: { householdId },
     orderBy: { name: "asc" },
   });
+
+  const colors = assignCategoryColors(categories);
 
   return (
     <div className="flex flex-col gap-8">
@@ -90,7 +93,10 @@ export default async function CategoriasPage() {
       ) : (
         <div className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white shadow-sm dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
           {categories.map((category) => (
-            <CategoryRow key={category.id} category={category} />
+            <CategoryRow
+              key={category.id}
+              category={{ ...category, color: colors.get(category.id) ?? null }}
+            />
           ))}
         </div>
       )}

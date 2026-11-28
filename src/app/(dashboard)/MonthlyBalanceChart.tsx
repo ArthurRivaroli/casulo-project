@@ -29,7 +29,7 @@ export function MonthlyBalanceChart({
 }) {
   const router = useRouter();
   return (
-    <div className="text-zinc-500 dark:text-zinc-400">
+    <div className="text-zinc-500 dark:text-zinc-400 [&_*]:outline-none">
       <ResponsiveContainer width="100%" height={200}>
         <BarChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 4 }}>
           <XAxis
@@ -58,9 +58,12 @@ export function MonthlyBalanceChart({
               <Cell
                 key={`${entry.year}-${entry.month}`}
                 fill={entry.net >= 0 ? POSITIVE_COLOR : NEGATIVE_COLOR}
-                fillOpacity={
-                  entry.month === selectedMonth && entry.year === selectedYear ? 1 : 0.45
+                stroke={
+                  entry.month === selectedMonth && entry.year === selectedYear
+                    ? "currentColor"
+                    : "none"
                 }
+                strokeWidth={entry.month === selectedMonth && entry.year === selectedYear ? 2 : 0}
               />
             ))}
           </Bar>
